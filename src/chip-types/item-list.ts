@@ -1,3 +1,4 @@
+/* eslint-disable no-await-in-loop */
 import Collection from "./collection.js";
 import { BadContext, NotFound, BadSubjectAction } from "../response/errors.js";
 import type { QueryStage } from "../datastore/query-stage.js";
@@ -305,6 +306,42 @@ export default class ItemList<T extends Collection> {
 			this.fields_with_attachments_fetched,
 			attachments
 		);
+	}
+
+	/**
+	 * execute crated database request
+	 */
+	async stream(
+		{ is_http_api_request } = { is_http_api_request: false }
+	): Promise<AsyncGenerator<CollectionItem<T>, void>> {
+		if (Object.keys(this._attachments_options).length) {
+			throw new Error("Attachments are not supported with .stream()");
+		}
+		await this.addPolicyStagesToPipeline();
+		const result = await this.collection
+			.getPolicy("show")
+			.check(this.context);
+		if (result !== null && !result.allowed) {
+			throw new BadContext(result.reason);
+		}
+
+		const aggregation_stages = await this.getAggregationStages();
+		const cursor = this.context.app.Datastore.db
+			.collection(this.collection.name)
+			.aggregate(aggregation_stages);
+		cursor.batchSize(100);
+		const that = this;
+		return (async function* (): AsyncGenerator<CollectionItem<T>, void> {
+			while (await cursor.hasNext()) {
+				const document = (await cursor.next())!;
+				const item = that.collection.createFromDB(document);
+				await (item.decode(
+					that.context,
+					is_http_api_request
+				) as Promise<CollectionItem<T>>);
+				yield item as CollectionItem<T>;
+			}
+		})();
 	}
 
 	/**

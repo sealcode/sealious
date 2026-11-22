@@ -399,4 +399,41 @@ describe("ItemList", () => {
 				}
 			));
 	});
+
+	describe("stream", () => {
+		it("supports the stream API", () =>
+			withRunningApp(
+				(test_app) =>
+					class extends test_app {
+						collections = {
+							...App.BaseCollections,
+							numbers: new (class Items extends Collection {
+								fields = {
+									item: new FieldTypes.Int(),
+								};
+							})(),
+						};
+					},
+				async ({ app }) => {
+					const items = [1, 2, 3, 4, 5];
+
+					for (let i = 0; i < items.length; i++) {
+						await app.collections.numbers.suCreate({
+							item: items[i],
+						});
+					}
+
+					const stream = await app.collections.numbers
+						.suList()
+						.filter({ item: { ">": 2 } })
+						.stream();
+
+					const results = [];
+					for await (const item of stream) {
+						results.push(item.get("item"));
+					}
+					assert.deepStrictEqual(results, [3, 4, 5]);
+				}
+			));
+	});
 });
