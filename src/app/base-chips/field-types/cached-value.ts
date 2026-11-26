@@ -93,9 +93,18 @@ export default class CachedValue<
 			create_action &&
 			create_action instanceof CollectionRefreshCondition
 		) {
-			app.on("started", () =>
-				this.refresh_outdated_cache_values(app, create_action)
-			);
+			if (
+				process.env.SEALIOUS_AUTO_RECALCULATE_CACHED_VALUES == "false"
+			) {
+				app.Logger.info(
+					"CACHED VALUE",
+					"Skipping cached value recalculation due to SEALIOUS_AUTO_RECALCULATE_CACHED_VALUES env"
+				);
+			} else {
+				app.on("started", () =>
+					this.refresh_outdated_cache_values(app, create_action)
+				);
+			}
 		}
 
 		for (const condition of this.refresh_on) {

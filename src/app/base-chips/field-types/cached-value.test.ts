@@ -196,6 +196,40 @@ describe("cached-value", () => {
 		);
 	});
 
+	it("Deson't fill in cached-values if such field is added later and SEALIOUS_AUTO_RECALCULATE_CACHED_VALUES env variable is set to false", async () => {
+		let account_ids: string[] = [];
+		process.env.SEALIOUS_AUTO_RECALCULATE_CACHED_VALUES = "false";
+		await withStoppedApp(
+			extend(false, false),
+			async ({ app, rest_api }) => {
+				await app.start();
+				account_ids = await Promise.all(
+					["user_1", "user_2"].map((username) =>
+						add_account(rest_api, { username })
+					)
+				);
+
+				await rest_api.post("/api/v1/collections/actions", {
+					name: "suspend",
+					account: account_ids[1],
+				});
+			},
+			"cached-fill"
+		);
+
+		await withRunningApp(
+			extend(true),
+			async ({ app }) => {
+				const account = await app.collections.accounts.suGetByID(
+					account_ids[0]!
+				);
+				assert.strictEqual(account.get("status"), undefined);
+			},
+			"cached-fill"
+		);
+		process.env.SEALIOUS_AUTO_RECALCULATE_CACHED_VALUES = "true";
+	});
+
 	it("Correctly updates cached-value on create", async () =>
 		withRunningApp(extend(true), async ({ rest_api }) => {
 			const account_ids = await Promise.all(
