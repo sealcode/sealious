@@ -48,7 +48,6 @@ export default class Text extends TextStorage {
 		if (typeof input !== "string") {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
 			if (typeof (input as any).toString == "function") {
-				console.debug("text.ts:52");
 				const string = (input as { toString(): string }).toString();
 				if (typeof string == "string") {
 					input = string;
