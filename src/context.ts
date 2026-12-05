@@ -1,6 +1,6 @@
 import { is, predicates } from "@sealcode/ts-predicates";
 import type { App } from "./app/app.js";
-import type { CollectionItem } from "./main.js";
+import type { CollectionItem, TextValue } from "./main.js";
 import { interpolate } from "./utils/interpolate.js";
 
 export default class Context<TheApp extends App = App> {
@@ -71,7 +71,11 @@ export default class Context<TheApp extends App = App> {
 		if (!user_data) {
 			return [];
 		}
-		const roles = user_data.get("roles") || [];
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+		const roles =
+			(user_data.get("roles") as { role: TextValue }[])?.map((e) => ({
+				role: e?.role.toString(),
+			})) || [];
 		if (
 			!is(
 				roles,

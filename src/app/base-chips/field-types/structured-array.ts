@@ -1,14 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { predicates } from "@sealcode/ts-predicates";
 import type Field from "../../../chip-types/field.js";
-import { ArrayStorage } from "./array-storage.js";
+import { ArrayStorage, type ArrayStorageInput } from "./array-storage.js";
 import { OpenApiTypes } from "../../../schemas/open-api-types.js";
-import { Fieldset, type FieldsetInput } from "../../../chip-types/fieldset.js";
+import {
+	Fieldset,
+	type FieldsetEncoded,
+	type FieldsetInput,
+} from "../../../chip-types/fieldset.js";
 import type Context from "../../../context.js";
 import Collection from "../../../chip-types/collection.js";
 import type { App } from "../../app.js";
 import { ItemListResult } from "../../../chip-types/item-list-result.js";
 import type CollectionItem from "../../../chip-types/collection-item.js";
+import type {
+	ExtractFieldInput,
+	ExtractFieldStorage,
+} from "../../../chip-types/field.js";
 
 export class StructuredArray<
 	Subfields extends Record<string, Field<any>>,
@@ -133,5 +141,70 @@ export class StructuredArray<
 			all_ids = [...all_ids, ...new_ids];
 		}
 		return all_ids;
+	}
+
+	async encode(
+		_context: Context,
+		value: any
+	): Promise<FieldsetInput<Subfields>[]> {
+		if (!value || !Array.isArray(value)) {
+			return [];
+		}
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion
+		return (await Promise.all(
+			value.map(async (obj) =>
+				// eslint-disable-next-line @typescript-eslint/no-unsafe-return
+				Object.fromEntries(
+					await Promise.all(
+						Object.entries(obj as Record<string, unknown>).map(
+							async ([key, value]) => {
+								// eslint-disable-next-line @typescript-eslint/no-unsafe-return
+								return [
+									key,
+									await this.subfields[key]!.encode(
+										_context,
+										value,
+										null
+									),
+								];
+							}
+						)
+					)
+				)
+			)
+		)) as any[];
+	}
+
+	async decode(
+		_context: Context,
+		db_value: any
+	): Promise<FieldsetInput<Subfields>[]> {
+		if (!db_value || !Array.isArray(db_value)) {
+			return [];
+		}
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion
+
+		return (await Promise.all(
+			db_value.map(async (obj) =>
+				// eslint-disable-next-line @typescript-eslint/no-unsafe-return
+				Object.fromEntries(
+					await Promise.all(
+						Object.entries(obj as Record<string, unknown>).map(
+							async ([key, value]) => {
+								// eslint-disable-next-line @typescript-eslint/no-unsafe-return
+								return [
+									key,
+									await this.subfields[key]!.decode(
+										_context,
+										value,
+										null
+									),
+								];
+							}
+						)
+					)
+				)
+			)
+		)) as any[];
 	}
 }

@@ -1,11 +1,14 @@
 import assert from "assert";
+import _locreq from "locreq";
 import Collection from "../../../chip-types/collection.js";
-import { FieldTypes } from "../../../main.js";
+import { FieldTypes, ImageValue } from "../../../main.js";
 import { assertThrowsAsync } from "../../../test_utils/test-utils.js";
 import { withRunningApp } from "../../../test_utils/with-test-app.js";
 import { App } from "../../app.js";
 import { StructuredArray } from "./structured-array.js";
 import { getFieldValueString } from "../../../test_utils/get-field-value-string.js";
+
+const locreq = _locreq(import.meta.dirname);
 
 describe("structured-array", () => {
 	it("accepts a simple valid value and rejects an invalid one", async () =>
@@ -144,6 +147,40 @@ describe("structured-array", () => {
 							?.get("name")
 					),
 					"pen"
+				);
+			}
+		));
+
+	it("supports image subfields", () =>
+		withRunningApp(
+			(testapp) =>
+				class extends testapp {
+					collections = {
+						...App.BaseCollections,
+						invoices: new (class extends Collection {
+							fields = {
+								pages: new StructuredArray({
+									image: new FieldTypes.Image(),
+								}),
+							};
+						})(),
+					};
+				},
+			async ({ app }) => {
+				const item = await app.collections.invoices.suCreate({
+					pages: [
+						{
+							image: app.fileManager.fromPath(
+								locreq.resolve("src/assets/logo.png")
+							),
+						},
+					],
+				});
+				const item_again = await app.collections.invoices.suGetByID(
+					item.id
+				);
+				assert(
+					item_again.get("pages")![0]!.image instanceof ImageValue
 				);
 			}
 		));

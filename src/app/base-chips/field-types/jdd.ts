@@ -44,4 +44,12 @@ export default class JDD extends StructuredArray<{
 	public getAllowedComponents(): string[] | null {
 		return this.allowedComponents;
 	}
+
+	// we do not need parsed TextValues here
+	async decode(
+		_context: Context,
+		storage_value: any
+	): Promise<Record<string, unknown>[]> {
+		return (storage_value as unknown as Record<string, unknown>[]) || [];
+	}
 }
