@@ -1,7 +1,4 @@
-import Collection, {
-	type CollectionValidationResult,
-	type Fieldnames,
-} from "./collection.js";
+import Collection, { type Fieldnames } from "./collection.js";
 import type Context from "../context.js";
 import {
 	DeveloperError,
@@ -13,7 +10,7 @@ import { nanoid } from "nanoid";
 import type { AttachmentOptions } from "./item-list.js";
 import type { PolicyDecision } from "./policy.js";
 import isEmpty from "../utils/is-empty.js";
-import type { Fieldset, FieldsetInput, FieldsetOutput } from "./fieldset.js";
+import type { FieldsetInput, FieldsetOutput } from "./fieldset.js";
 import { CollectionItemBody } from "./collection-item-body.js";
 import type { ItemListResult } from "./item-list-result.js";
 import type { FieldValue } from "../app/base-chips/field-types/field-value.js";

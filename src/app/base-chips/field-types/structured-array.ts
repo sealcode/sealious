@@ -1,22 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { predicates } from "@sealcode/ts-predicates";
 import type Field from "../../../chip-types/field.js";
-import { ArrayStorage, type ArrayStorageInput } from "./array-storage.js";
+import { ArrayStorage } from "./array-storage.js";
 import { OpenApiTypes } from "../../../schemas/open-api-types.js";
-import {
-	Fieldset,
-	type FieldsetEncoded,
-	type FieldsetInput,
-} from "../../../chip-types/fieldset.js";
+import { Fieldset, type FieldsetInput } from "../../../chip-types/fieldset.js";
 import type Context from "../../../context.js";
 import Collection from "../../../chip-types/collection.js";
 import type { App } from "../../app.js";
 import { ItemListResult } from "../../../chip-types/item-list-result.js";
 import type CollectionItem from "../../../chip-types/collection-item.js";
-import type {
-	ExtractFieldInput,
-	ExtractFieldStorage,
-} from "../../../chip-types/field.js";
 
 export class StructuredArray<
 	Subfields extends Record<string, Field<any>>,
@@ -177,14 +169,14 @@ export class StructuredArray<
 
 	async decode(
 		_context: Context,
-		db_value: any
+		db_value: any,
+		_old_value: any,
+		is_http_api_request: boolean
 	): Promise<FieldsetInput<Subfields>[]> {
 		if (!db_value || !Array.isArray(db_value)) {
 			return [];
 		}
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion
-
-		return (await Promise.all(
+		const ret = (await Promise.all(
 			db_value.map(async (obj) =>
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-return
 				Object.fromEntries(
@@ -197,7 +189,8 @@ export class StructuredArray<
 									await this.subfields[key]!.decode(
 										_context,
 										value,
-										null
+										null,
+										is_http_api_request
 									),
 								];
 							}
@@ -205,6 +198,25 @@ export class StructuredArray<
 					)
 				)
 			)
-		)) as any[];
+		)) as any[] & { getRestAPIValue: () => any };
+		ret.getRestAPIValue = () => {
+			return ret.map((e) =>
+				Object.fromEntries(
+					Object.entries(e as Record<string, any>).map(
+						([key, value]) => {
+							return [
+								key,
+								// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+								value?.getRestAPIValue
+									? // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
+										value?.getRestAPIValue()
+									: value,
+							];
+						}
+					)
+				)
+			);
+		};
+		return ret;
 	}
 }

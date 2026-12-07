@@ -201,7 +201,7 @@ describe("structured-array", () => {
 					};
 				},
 			async ({ app }) => {
-				const item = await app.collections.invoices.suCreate({
+				await app.collections.invoices.suCreate({
 					pages: [
 						{
 							number: 1,
@@ -209,6 +209,42 @@ describe("structured-array", () => {
 						},
 					],
 				});
+			}
+		));
+
+	it("Properly decodes values for http api requests", () =>
+		withRunningApp(
+			(testapp) =>
+				class extends testapp {
+					collections = {
+						...App.BaseCollections,
+						invoices: new (class extends Collection {
+							fields = {
+								pages: new StructuredArray({
+									image: new FieldTypes.Image(),
+								}),
+							};
+						})(),
+					};
+				},
+			async ({ app, rest_api }) => {
+				const item = await app.collections.invoices.suCreate({
+					pages: [
+						{
+							image: app.fileManager.fromPath(
+								locreq.resolve("src/assets/logo.png")
+							),
+						},
+					],
+				});
+				const response = await rest_api.get(
+					`/api/v1/collections/invoices/${item.id}`
+				);
+				console.dir(response.items[0], { depth: 6 });
+				assert.strictEqual(
+					typeof response.items[0].pages[0].image,
+					"string"
+				);
 			}
 		));
 });

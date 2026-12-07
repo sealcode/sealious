@@ -14,6 +14,8 @@ import {
 
 export type ArrayStorageInput<ContentType> = ContentType[];
 
+export type ArrayValue<T> = Array<T> & { getRestAPIValue?: () => any };
+
 export abstract class ArrayStorage<
 	T extends string | number | Record<string, unknown>,
 > extends Field<T[], ArrayStorageInput<T>> {
