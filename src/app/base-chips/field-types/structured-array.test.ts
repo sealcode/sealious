@@ -184,4 +184,31 @@ describe("structured-array", () => {
 				);
 			}
 		));
+
+	it("ignores unknown subfields", () =>
+		withRunningApp(
+			(testapp) =>
+				class extends testapp {
+					collections = {
+						...App.BaseCollections,
+						invoices: new (class extends Collection {
+							fields = {
+								pages: new StructuredArray({
+									number: new FieldTypes.Int(),
+								}),
+							};
+						})(),
+					};
+				},
+			async ({ app }) => {
+				const item = await app.collections.invoices.suCreate({
+					pages: [
+						{
+							number: 1,
+							text: "abc",
+						},
+					],
+				});
+			}
+		));
 });

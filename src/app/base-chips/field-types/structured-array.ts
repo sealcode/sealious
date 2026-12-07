@@ -156,8 +156,9 @@ export class StructuredArray<
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-return
 				Object.fromEntries(
 					await Promise.all(
-						Object.entries(obj as Record<string, unknown>).map(
-							async ([key, value]) => {
+						Object.entries(obj as Record<string, unknown>)
+							.filter(([key]) => key in this.subfields)
+							.map(async ([key, value]) => {
 								// eslint-disable-next-line @typescript-eslint/no-unsafe-return
 								return [
 									key,
@@ -167,8 +168,7 @@ export class StructuredArray<
 										null
 									),
 								];
-							}
-						)
+							})
 					)
 				)
 			)
