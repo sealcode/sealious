@@ -1,10 +1,15 @@
-import { Context, Field, type ValidationResult } from "../../../main.js";
+import {
+	Context,
+	Field,
+	type TextValue,
+	type ValidationResult,
+} from "../../../main.js";
 import Text from "./text.js";
 import JsonObject from "./json-object.js";
 import { StructuredArray } from "./structured-array.js";
 
 export type JDDocument = Array<{
-	component_name: string;
+	component_name: TextValue;
 	args: Record<string, unknown>;
 }>;
 
@@ -30,7 +35,9 @@ export default class JDD extends StructuredArray<{
 		);
 		if (this.allowedComponents !== null) {
 			const whitelist = this.allowedComponents;
-			const names_valid = names.every((name) => whitelist.includes(name));
+			const names_valid = names.every((name) =>
+				whitelist.includes(name.toString())
+			);
 
 			if (!names_valid) {
 				return Promise.resolve(
@@ -49,7 +56,12 @@ export default class JDD extends StructuredArray<{
 	async decode(
 		_context: Context,
 		storage_value: any
-	): Promise<Record<string, unknown>[]> {
-		return (storage_value as unknown as Record<string, unknown>[]) || [];
+	): Promise<{ component_name: TextValue; args: Record<string, unknown> }[]> {
+		return (
+			(storage_value as unknown as {
+				component_name: TextValue;
+				args: Record<string, unknown>;
+			}[]) || []
+		);
 	}
 }

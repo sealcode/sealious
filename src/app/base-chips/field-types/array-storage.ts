@@ -17,13 +17,14 @@ export type ArrayStorageInput<ContentType> = ContentType[];
 export type ArrayValue<T> = Array<T> & { getRestAPIValue?: () => any };
 
 export abstract class ArrayStorage<
-	T extends string | number | Record<string, unknown>,
-> extends Field<T[], ArrayStorageInput<T>> {
+	DecodedType extends string | number | Record<string, unknown>,
+	InputType extends string | number | Record<string, unknown> = DecodedType,
+> extends Field<DecodedType[], ArrayStorageInput<InputType>> {
 	constructor(public value_predicate: Predicate) {
 		super();
 	}
 
-	abstract getEmptyElement(context: Context): Promise<T>;
+	abstract getEmptyElement(context: Context): Promise<InputType>;
 
 	isOldValueSensitive(_: ActionName): boolean {
 		return true;
@@ -67,7 +68,7 @@ export abstract class ArrayStorage<
 	async isProperValue(
 		context: Context,
 		new_value: unknown,
-		old_value: T[] | undefined,
+		old_value: InputType[] | undefined,
 		_new_value_blessing_token: symbol | null,
 		item: CollectionItem | undefined
 	): Promise<ValidationResult> {
@@ -115,27 +116,27 @@ export abstract class ArrayStorage<
 
 	async encode(
 		_context: Context,
-		value: ArrayStorageInput<T> | null,
-		_old_value: T[]
-	): Promise<T[]> {
+		value: ArrayStorageInput<InputType> | null,
+		_old_value: DecodedType[]
+	): Promise<DecodedType[]> {
 		if (value === null) {
 			return [];
 		}
-		return value;
+		return value as unknown as DecodedType[];
 	}
 
 	async getMatchQuery(
 		_context: Context,
 		filter:
-			| T
+			| InputType
 			| {
-					exact: T[]; // in order, no other extra elements
+					exact: InputType[]; // in order, no other extra elements
 			  }
 			| {
-					all: T[]; // out of order, may contain other elements
+					all: InputType[]; // out of order, may contain other elements
 			  }
 			| {
-					any: T[]; // includes at least one of those elements
+					any: InputType[]; // includes at least one of those elements
 			  }
 	) {
 		const value_path = await this.getValuePath();

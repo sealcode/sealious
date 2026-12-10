@@ -3,7 +3,11 @@ import { predicates } from "@sealcode/ts-predicates";
 import type Field from "../../../chip-types/field.js";
 import { ArrayStorage } from "./array-storage.js";
 import { OpenApiTypes } from "../../../schemas/open-api-types.js";
-import { Fieldset, type FieldsetInput } from "../../../chip-types/fieldset.js";
+import {
+	Fieldset,
+	type FieldsetInput,
+	type FieldsetOutput,
+} from "../../../chip-types/fieldset.js";
 import type Context from "../../../context.js";
 import Collection from "../../../chip-types/collection.js";
 import type { App } from "../../app.js";
@@ -12,7 +16,7 @@ import type CollectionItem from "../../../chip-types/collection-item.js";
 
 export class StructuredArray<
 	Subfields extends Record<string, Field<any>>,
-> extends ArrayStorage<FieldsetInput<Subfields>> {
+> extends ArrayStorage<FieldsetOutput<Subfields>, FieldsetInput<Subfields>> {
 	typeName = "structured-array";
 
 	open_api_type = OpenApiTypes.NONE; // array - custom type generation
@@ -106,6 +110,7 @@ export class StructuredArray<
 			if (!(subfield_name in attachment_options)) {
 				continue;
 			}
+			// eslint-disable-next-line no-await-in-loop
 			const { items: new_items } = await subfield.getAttachments(
 				context,
 				(values as { [subfield_name]: string }[][])
@@ -118,7 +123,7 @@ export class StructuredArray<
 		return new ItemListResult(all_items, [], {});
 	}
 
-	getAttachmentIDs(value: FieldsetInput<Subfields>[]): string[] {
+	getAttachmentIDs(value: FieldsetOutput<Subfields>[]): string[] {
 		let all_ids: string[] = [];
 		for (const [subfield_name, subfield] of Object.entries(
 			this.subfields
@@ -126,7 +131,8 @@ export class StructuredArray<
 			const new_ids = value
 				.map(
 					(entry) =>
-						entry[subfield_name as keyof FieldsetInput<Subfields>]
+						// eslint-disable-next-line @typescript-eslint/no-unsafe-return
+						entry[subfield_name as keyof FieldsetOutput<Subfields>]
 				)
 				.map((value) => subfield.getAttachmentIDs(value))
 				.flat();
@@ -138,7 +144,7 @@ export class StructuredArray<
 	async encode(
 		_context: Context,
 		value: any
-	): Promise<FieldsetInput<Subfields>[]> {
+	): Promise<FieldsetOutput<Subfields>[]> {
 		if (!value || !Array.isArray(value)) {
 			return [];
 		}
@@ -172,7 +178,7 @@ export class StructuredArray<
 		db_value: any,
 		_old_value: any,
 		is_http_api_request: boolean
-	): Promise<FieldsetInput<Subfields>[]> {
+	): Promise<FieldsetOutput<Subfields>[]> {
 		if (!db_value || !Array.isArray(db_value)) {
 			return [];
 		}
