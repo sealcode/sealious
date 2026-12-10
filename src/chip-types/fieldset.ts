@@ -168,6 +168,7 @@ export class Fieldset<Fields extends Record<string, Field<any, any, any>>> {
 			body: this.encoded,
 		});
 		const promises: Promise<any>[] = [];
+		const decoded = this.decoded;
 		for (const [field_name, encoded_value] of Object.entries(
 			this.encoded
 		)) {
@@ -179,10 +180,7 @@ export class Fieldset<Fields extends Record<string, Field<any, any, any>>> {
 			}
 
 			if (encoded[field_name] == null) {
-				this.decoded = {
-					...this.decoded,
-					[field_name]: null,
-				};
+				(decoded[field_name] as any) = null;
 				continue;
 			}
 			promises.push(
@@ -194,10 +192,9 @@ export class Fieldset<Fields extends Record<string, Field<any, any, any>>> {
 						is_http_api_request
 					)
 					.then((decoded_value) => {
-						this.decoded = {
-							...this.decoded,
-							[field_name]: decoded_value,
-						};
+						// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+						(decoded[field_name] as any) = decoded_value;
+
 						context.app.Logger.debug3(
 							"ITEM BODY",
 							"Decoded value",
@@ -209,6 +206,7 @@ export class Fieldset<Fields extends Record<string, Field<any, any, any>>> {
 			);
 		}
 		await Promise.all(promises);
+		this.decoded = decoded;
 		this.is_decoded = true;
 		return this;
 	}
